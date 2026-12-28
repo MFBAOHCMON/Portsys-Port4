@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>PortSys</title>
+ <style>
+  body {
+   margin: 0;
+   padding: 0;
+   background: linear-gradient(#667eea, #764ba2);
+   height: 100vh;
+   overflow: hidden;
+   color: white;
+   font-family: 'Courier New', Courier, monospace;
+  }
+
+  .icon {
+   width: 80px;
+   text-align: center;
+   cursor: pointer;
+   margin: 15px;
+   font-size: 40px;
+   display: inline-block;
+  }
+
+  .icon p {
+   font-size: 13px;
+   margin: 2px;
+  }
+
+  .window {
+   position: absolute;
+   width: 300px;
+   background: white;
+   color: black;
+   border-radius: 8px;
+   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .title {
+   background: #333;
+   color: white;
+   padding: 8px;
+   cursor: move;
+   border-radius: 8px 8px 0 0;
+   display: flex;
+   justify-content: space-between;
+  }
+
+  .content {
+   padding: 15px;
+  }
+
+  #taskbar {
+   position: absolute;
+   bottom: 0;
+   left: 0;
+   right: 0;
+   background: rgba(0, 0, 0, 0.7);
+   padding: 10px;
+   display: flex;
+   justify-content: space-between;
+  }
+
+  textarea {
+   width: 95%;
+   height: 120px;
+   font-family: inherit;
+  }
+
+  #taskApps {
+   flex: 1;
+   margin-left: 10px;
+  }
+
+  #startMenu {
+   position: absolute;
+   left: 0;
+   bottom: 45px;
+   background: rgba(0, 0, 0, 0.85);
+   padding: 10px;
+   display: none;
+   z-index: 998;
+  }
+
+  #startMenu button {
+   display: block;
+   width: 150px;
+   margin: 4px;
+   font-family: inherit;
+   cursor: pointer;
+  }
+
+  #boot {
+   position: absolute;
+   top: 0;
+   left: 0;
+   right: 0;
+   bottom: 0;
+   background: black;
+   text-align: center;
+   padding-top: 35vh;
+   z-index: 9999;
+  }
+
+  #login {
+   position: absolute;
+   top: 0;
+   left: 0;
+   right: 0;
+   bottom: 0;
+   background: linear-gradient(#667eea, #764ba2);
+   text-align: center;
+   padding-top: 30vh;
+   display: none;
+   z-index: 9999;
+  }
+
+  #sticky {
+   position: absolute;
+   top: 50px;
+   right: 50px;
+   background: #fff176;
+   color: black;
+   padding: 15px;
+   transform: rotate(6deg);
+  }
+
+  #black {
+   position: absolute;
+   top: 0;
+   left: 0;
+   right: 0;
+   bottom: 0;
+   background: black;
+   display: none;
+   z-index: 10000;
+  }
+
+  #notif {
+   position: absolute;
+   top: 15px;
+   right: 15px;
+   background: white;
+   color: black;
+   padding: 12px;
+   border-radius: 8px;
+   display: none;
+   z-index: 997;
+  }
+
+  .party {
+   position: absolute;
+   top: -40px;
+   font-size: 30px;
+   transition: top 3s linear;
+   z-index: 996;
+  }
+ </style>
+</head>
+
+<body>
+ <div id="boot">
+  <h1>🪟 PortSys</h1>
+  <p id="bootText">loading...</p>
+ </div>
+ <div id="login">
+  <div id="sticky">password is<br><b>port123</b><br>dont tell anyone</div>
+  <div style="font-size:70px">👤</div>
+  <h2>welcome back</h2>
+  <input type="password" id="passInput" placeholder="password">
+  <button id="loginBtn">login</button>
+  <p id="loginMsg"></p>
+ </div>
+ <div id="black"></div>
+ <div id="notif"></div>
+
+ <div class="icon" id="notesIcon">📝<p>Notes</p>
+ </div>
+ <div class="icon" id="calcIcon">🧮<p>Calc</p>
+ </div>
+ <div class="icon" id="aboutIcon">💻<p>About</p>
+ </div>
+ <div class="icon" id="paintIcon">🎨<p>Paint
+  <p>
+ </div>
+ <div class="icon" id="termIcon">🖥️<p>Terminal</p>
+ </div>
+ <div class="icon" id="todoIcon">✅<p>Todo</p>
+ </div>
+ <div class="icon" id="diceIcon">🎲<p>Dice</p>
+ </div>
+ <div class="icon" id="musicIcon">🎹<p>Music</p>
+ </div>
+ <div class="icon" id="weatherIcon">🌦️<p>Weather</p>
+ </div>
+ <div class="icon" id="clickerIcon">🍪<p>Clicker</p>
+ </div>
+ <div class="icon" id="unitIcon">📏<p>Units</p>
+ </div>
+ <div class="icon" id="calIcon">📅<p>Calendar</p>
+ </div>
+ <div class="icon" id="trashIcon" title="drag stuff here">🗑️<p>Trash</p>
+ </div> <!--used AI to fix my broken emojis-->
+
+ <div id="windows"></div>
+ <div id="startMenu"></div>
+ <div id="taskbar">
+  <span id="startBtn" draggable="true" style="cursor:grab">🪟 Start</span>
+  <span id="taskApps"></span>
+  <span id="battery">🔋 100%</span>
+  <span id="clock" style="margin-left:10px"></span>
+ </div> <!-- Used AI for the task bar(got to lazy)-->
+
+</body>
+<script>
+ let z = 10
+ let bat = 100
+
+ function openWin(type) {
+  const w = document.createElement('div')
+  w.className = 'window'
+  w.style.left = (100 + Math.random() * 200) + 'px'
+  w.style.top = (80 + Math.random() * 120) + 'px'
+  w.style.zIndex = z++
+
+  let body = ''
+  if (type === 'notes') body = "<textarea placeholder='type here...'></textarea>"
+  if (type === 'calc') body = "<input type='number' style='width:60px'> + <input type='number' style='width:60px'> <button class='calcBtn'>=</button> <span></span>"
+  if (type === 'about') body = "<p><a href='port.html'>PortSys v1</a><br>made by me<br>Device Ram: 10Mb Detected<br><small>(dam u broke)</small></p><button class='bgBtn'>change wallpaper</button>"
+  if (type === 'paint') body = "<canvas width='260' height='180' style='border:1px solid #999'></canvas><br><input type='color' class='colorPick'> <button class='clearBtn'>clear</button>"
+  if (type === 'terminal') body = "<div class='termOut' style='height:120px;overflow:auto;background:black;color:#0f0;padding:5px'>type help<br></div><input class='termInput' placeholder='command...' style='width:95%'>"
+  if (type === 'todo') body = "<input class='todoInput' placeholder='new todo'> <button class='addBtn'>add</button><ul class='todoList'></ul>"
+  if (type === 'dice') body = "<p class='diceNum' style='font-size:50px;text-align:center;margin:10px'>🎲</p><button class='rollBtn'>roll</button>"
+  if (type === 'music') body = "<button class='noteBtn' data-f='262'>C</button> <button class='noteBtn' data-f='294'>D</button> <button class='noteBtn' data-f='330'>E</button> <button class='noteBtn' data-f='349'>F</button> <button class='noteBtn' data-f='392'>G</button> <button class='noteBtn' data-f='440'>A</button> <button class='noteBtn' data-f='494'>B</button> <button class='noteBtn' data-f='523'>C</button>"
+  if (type === 'weather') body = "<p class='weatherText' style='font-size:20px;text-align:center'></p><button class='weatherBtn'>refresh</button>"
+if (type === 'clicker') body = "<p class='cookieCount'>cookies: 0</p><button class='cookieBtn' style='font-size:60px'>🍪</button><br><button class='upgradeBtn'>upgrade (10)</button><p class='perClick'>+1 per click</p>"
+if (type === 'unit') body = "<input type='number' class='unitInput' style='width:70px'> <select class='unitPick'><option value='km'>km to miles</option><option value='kg'>kg to lbs</option><option value='c'>c to f</option><option value='cm'>cm to inches</option></select> <button class='unitBtn'>=</button> <span class='unitOut'></span>" // got ai to fix clicker and units(i accidentally merged them)
+  if (type === 'calendar') body = "<div class='calDiv'></div>"
+  if (type === 'trash') body = "<p>its empty in here...<br>for now</p>"
+
+  w.innerHTML = "<div class='title'><span>" + type + "</span><span><span style='cursor:pointer' class='minBtn'>➖</span> <span style='cursor:pointer' class='closeBtn'>✖</span></span></div><div class='content'>" + body + "</div>"
+  document.getElementById('windows').appendChild(w)
+
+  const taskBtn = document.createElement('button')
+  taskBtn.textContent = type
+  taskBtn.style.fontFamily = 'inherit'
+  taskBtn.style.marginRight = '5px'
+  taskBtn.style.cursor = 'pointer'
+  document.getElementById('taskApps').appendChild(taskBtn)
+
+  taskBtn.addEventListener('click', () => {
+   if (w.style.display === 'none') w.style.display = 'block'
+   w.style.zIndex = z++
+  })
+
+  w.addEventListener('mousedown', () => {
+   w.style.zIndex = z++
+  })
+
+  w.querySelector('.minBtn').addEventListener('click', () => {
+   w.style.display = 'none'
+  })
+
+  w.querySelector('.closeBtn').addEventListener('click', () => {
+   w.remove()
+   taskBtn.remove()
+  })
+
+  const calcBtn = w.querySelector('.calcBtn')
+  if (calcBtn) {
+   calcBtn.addEventListener('click', () => {
+    const inputs = w.querySelectorAll('input')
+    calcBtn.nextElementSibling.textContent = Number(inputs[0].value) + Number(inputs[1].value)
+   })
+  }
+
+  const bgBtn = w.querySelector('.bgBtn')
+  if (bgBtn) {
+   bgBtn.addEventListener('click', () => {
+    document.body.style.background = '#11998e'
+   })
+  }
+
+  const canvas = w.querySelector('canvas')
+  if (canvas) {
+   const ctx = canvas.getContext('2d')
+   ctx.fillStyle = 'white'
+   ctx.fillRect(0, 0, 260, 180)
+   ctx.lineWidth = 4
+   ctx.lineCap = 'round'
+   let drawing = false
+
+   canvas.addEventListener('mousedown', (e) => {
+    drawing = true
+    ctx.strokeStyle = w.querySelector('.colorPick').value
+    ctx.beginPath()
+    ctx.moveTo(e.offsetX, e.offsetY)
+   })
+
+   canvas.addEventListener('mousemove', (e) => {
+    if (drawing) {
+     ctx.lineTo(e.offsetX, e.offsetY)
+     ctx.stroke()
+    }
+   })
+
+   document.addEventListener('mouseup', () => {
+    drawing = false
+   })
+
+   w.querySelector('.clearBtn').addEventListener('click', () => {
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0, 0, 260, 180)
+   })
+  }
+
+  const termInput = w.querySelector('.termInput')
+  if (termInput) {
+   termInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+     const out = w.querySelector('.termOut')
+     let cmd = termInput.value
+     out.innerHTML += '> ' + cmd + '<br>'
+     if (cmd === 'help') out.innerHTML += 'help, about, date, clear<br>'
+     if (cmd === 'about') out.innerHTML += 'PortSys v1<br>'
+     if (cmd === 'date') out.innerHTML += new Date() + '<br>'
+     if (cmd === 'clear') out.innerHTML = ''
+     if (cmd === 'party') {
+      for (let i = 0; i < 40; i++) {
+       const p = document.createElement('div')
+       p.className = 'party'
+       p.textContent = '🎉'
+       p.style.left = Math.random() * 95 + 'vw'
+       document.body.appendChild(p)
+       setTimeout(() => {
+        p.style.top = '110vh'
+       }, 50)
+       setTimeout(() => {
+        p.remove()
+       }, 3200)
+      }
+     }
+     termInput.value = ''
+     out.scrollTop = out.scrollHeight
+    }
+   })
+  }
+
+  const addBtn = w.querySelector('.addBtn')
+  if (addBtn) {
+   addBtn.addEventListener('click', () => {
+    const input = w.querySelector('.todoInput')
+    if (input.value === '') return
+    const li = document.createElement('li')
+    li.textContent = input.value
+    li.style.cursor = 'pointer'
+    li.addEventListener('click', () => {
+     li.remove()
+    })
+    w.querySelector('.todoList').appendChild(li)
+    input.value = ''
+   })
+  }
+
+  const rollBtn = w.querySelector('.rollBtn')
+  if (rollBtn) {
+   rollBtn.addEventListener('click', () => {
+    const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅']
+    w.querySelector('.diceNum').textContent = faces[Math.floor(Math.random() * 6)]
+   })
+  }
+
+  const noteBtns = w.querySelectorAll('.noteBtn')
+  if (noteBtns.length > 0) {
+   const audio = new AudioContext()
+   for (let i = 0; i < noteBtns.length; i++) {
+    noteBtns[i].addEventListener('click', () => {
+     const osc = audio.createOscillator()
+     osc.frequency.value = Number(noteBtns[i].getAttribute('data-f'))
+     osc.connect(audio.destination)
+     osc.start()
+     osc.stop(audio.currentTime + 0.4)
+    })
+   }
+  }
+
+  const weatherBtn = w.querySelector('.weatherBtn')
+  if (weatherBtn) {
+   const places = ['Port Town', 'Lago Vista', 'the moon', 'your house']
+   const skies = ['☀️ sunny', '🌧️ rainy', '⛈️ stormy', '❄️ snowy', '🌤️ kinda ok']
+   w.querySelector('.weatherText').innerHTML = places[Math.floor(Math.random() * 4)] + '<br>' + skies[Math.floor(Math.random() * 5)] + '<br>' + Math.floor(Math.random() * 40) + '°'
+   weatherBtn.addEventListener('click', () => {
+    w.querySelector('.weatherText').innerHTML = places[Math.floor(Math.random() * 4)] + '<br>' + skies[Math.floor(Math.random() * 5)] + '<br>' + Math.floor(Math.random() * 40) + '°'
+   })
+  }
+
+  const cookieBtn = w.querySelector('.cookieBtn')
+  if (cookieBtn) {
+   let cookies = 0
+   let per = 1
+   let cost = 10
+   cookieBtn.addEventListener('click', () => {
+    cookies = cookies + per
+    w.querySelector('.cookieCount').textContent = 'cookies: ' + cookies
+   })
+   w.querySelector('.upgradeBtn').addEventListener('click', () => {
+    if (cookies >= cost) {
+     cookies = cookies - cost
+     per = per + 1
+     cost = cost * 2
+     w.querySelector('.cookieCount').textContent = 'cookies: ' + cookies
+     w.querySelector('.upgradeBtn').textContent = 'upgrade (' + cost + ')'
+     w.querySelector('.perClick').textContent = '+' + per + ' per click'
+    }
+   })
+  }
+
+  const unitBtn = w.querySelector('.unitBtn')
+  if (unitBtn) {
+   unitBtn.addEventListener('click', () => {
+    let num = Number(w.querySelector('.unitInput').value)
+    let pick = w.querySelector('.unitPick').value
+    let ans = 0
+    if (pick === 'km') ans = num * 0.621
+    if (pick === 'kg') ans = num * 2.205
+    if (pick === 'c') ans = num * 9 / 5 + 32
+    if (pick === 'cm') ans = num / 2.54
+    w.querySelector('.unitOut').textContent = ans.toFixed(2)
+   })
+  }
+
+  const calDiv = w.querySelector('.calDiv')
+  if (calDiv) {
+   const now = new Date()
+   const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+   let html = '<b>this month</b><br><br>'
+   for (let d = 1; d <= days; d++) {
+    if (d === now.getDate()) html += '<b>[' + d + ']</b> '
+    else html += d + ' '
+    if (d % 7 === 0) html += '<br>'
+   }
+   calDiv.innerHTML = html
+  }
+
+  drag(w)
+ }
+
+ function drag(el) {
+  const title = el.children[0]
+
+  title.addEventListener('mousedown', (e) => {
+   const offX = e.clientX - el.offsetLeft
+   const offY = e.clientY - el.offsetTop
+
+   document.onmousemove = (e2) => {
+    el.style.left = (e2.clientX - offX) + 'px'
+    el.style.top = (e2.clientY - offY) + 'px'
+   }
+
+   document.onmouseup = () => {
+    document.onmousemove = null
+   }
+  })
+ }
+
+ document.getElementById('notesIcon').addEventListener('click', () => openWin('notes'))
+ document.getElementById('calcIcon').addEventListener('click', () => openWin('calc'))
+ document.getElementById('aboutIcon').addEventListener('click', () => openWin('about'))
+ document.getElementById('paintIcon').addEventListener('click', () => openWin('paint'))
+ document.getElementById('termIcon').addEventListener('click', () => openWin('terminal'))
+ document.getElementById('todoIcon').addEventListener('click', () => openWin('todo'))
+ document.getElementById('diceIcon').addEventListener('click', () => openWin('dice'))
+ document.getElementById('musicIcon').addEventListener('click', () => openWin('music'))
+ document.getElementById('weatherIcon').addEventListener('click', () => openWin('weather'))
+ document.getElementById('clickerIcon').addEventListener('click', () => openWin('clicker'))
+ document.getElementById('unitIcon').addEventListener('click', () => openWin('unit'))
+ document.getElementById('calIcon').addEventListener('click', () => openWin('calendar'))
+ document.getElementById('trashIcon').addEventListener('click', () => openWin('trash'))
+
+ const startApps = document.querySelectorAll('.startApp')
+ for (let i = 0; i < startApps.length; i++) {
+  startApps[i].addEventListener('click', () => {
+   openWin(startApps[i].getAttribute('data-app'))
+   document.getElementById('startMenu').style.display = 'none'
+  })
+ }
+
+ document.getElementById('startBtn').addEventListener('click', () => {
+  const menu = document.getElementById('startMenu')
+  if (menu.style.display === 'block') menu.style.display = 'none'
+  else menu.style.display = 'block'
+ })
+
+ document.getElementById('trashIcon').addEventListener('dragover', (e) => {
+  e.preventDefault()
+ })
+
+ document.getElementById('trashIcon').addEventListener('drop', () => {
+  document.getElementById('black').style.display = 'block'
+ })
+
+ setInterval(() => {
+  bat = bat - 1
+  if (bat > 20) document.getElementById('battery').textContent = '🔋 ' + bat + '%'
+  else document.getElementById('battery').textContent = '🪫 ' + bat + '%'
+  if (bat <= 0) document.getElementById('black').style.display = 'block'
+ }, 6000)
+
+ setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString()
+ }, 1000)
+
+ setTimeout(() => {
+  document.getElementById('bootText').textContent = 'loading apps...'
+ }, 1000)
+
+ setTimeout(() => {
+  document.getElementById('boot').style.display = 'none'
+  document.getElementById('login').style.display = 'block'
+ }, 2000)
+
+ document.getElementById('loginBtn').addEventListener('click', () => {
+  if (document.getElementById('passInput').value === 'port123') {
+   document.getElementById('login').style.display = 'none'
+   openWin('about')
+   setTimeout(() => {
+    const n = document.getElementById('notif')
+    n.textContent = '🔔 tip: you can drag stuff to the trash... perhaps a certain window'
+    n.style.display = 'block'
+    setTimeout(() => {
+     n.style.display = 'none'
+    }, 4000)
+   }, 1500)
+  } else {
+   document.getElementById('loginMsg').textContent = 'wrong password'
+  }
+ })
+ // some of my emojis r kinda bugged for some reason but it's fine, i got AI to replace them(i js copy pasted instead of windows + .)
+</script>
+
+</html>
