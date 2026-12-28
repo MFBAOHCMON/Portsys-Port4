@@ -39,3 +39,8 @@ This text is from the future and... *drum roll please* I'm actually proud of my 
 ## How to run(choose one):
 1. visit the [Live Demo]()()
 2. Download the [Repo]() and run the .html file
+
+<img width="385" height="426" alt="image" src="https://github.com/user-attachments/assets/759099b1-fb2b-400a-802f-8c397d7d445d" />
+
+## AI Desclosure
+AI was used for the planning of this, and the 12 other ports. It was also used for debugging lines, most of which have comments beside them letting people know it's AI
